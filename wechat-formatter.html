@@ -595,12 +595,21 @@ function toast(msg) {
   setTimeout(function() { t.className = 'toast'; }, 2200);
 }
 
+// 公众号标题是后台单独填写的，复制正文时要去掉文档主标题（首个 h1）。
+// 只在离屏复制容器里移除，右侧预览仍保留标题，方便核对。
+// 仅移除第一个 h1，正文里的小节标题（h2/h3 等）全部保留。
+function stripDocTitle(root) {
+  var h = root.querySelector('h1');
+  if (h && h.parentNode) h.parentNode.removeChild(h);
+}
+
 function copyRich() {
   // 关键：从 677px 宽的离屏容器复制，而不是 420px 的手机预览区。
   // 浏览器复制富文本时会把 width:100% 按选中容器的实际宽度固化，
   // 用手机预览区复制会让图片变成 ~390px 固定宽，公众号里就不自适应。
   var stage = document.getElementById('copyStage');
   stage.innerHTML = preview.innerHTML;
+  stripDocTitle(stage);   // 标题在公众号后台单独填，这里只复制正文
   var range = document.createRange();
   range.selectNodeContents(stage);
   var sel = window.getSelection();
@@ -610,7 +619,7 @@ function copyRich() {
   try { ok = document.execCommand('copy'); } catch (e) {}
   sel.removeAllRanges();
   stage.innerHTML = '';
-  toast(ok ? '已按正文宽度复制，去公众号 Ctrl+V 粘贴即可撑满' : '复制失败，请手动选中预览区内容后复制');
+  toast(ok ? '已复制正文（不含标题），去公众号 Ctrl+V 粘贴即可' : '复制失败，请手动选中预览区内容后复制');
 }
 
 input.addEventListener('input', render);
